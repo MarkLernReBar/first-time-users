@@ -1,0 +1,17 @@
+{
+  "name": "first-time-users",
+  "version": "0.2.1",
+  "description": "Simulated first-time users who see your product the way a stranger does: pictures only, no instructions, their own errands and tastes. They tell you what works, what doesn't, and how it feels, with film of every moment.",
+  "author": {
+    "name": "Mark Lerner"
+  },
+  "keywords": [
+    "user testing",
+    "ux",
+    "personas",
+    "usability",
+    "motion",
+    "design review"
+  ],
+  "license": "MIT"
+}

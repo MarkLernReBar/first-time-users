@@ -1,0 +1,12 @@
+{
+  "name": "first-time-users",
+  "owner": { "name": "Mark Lerner" },
+  "description": "Simulated first-time users for your product. They know nothing, see only where they look, run out of patience, and tell you how it felt. Free.",
+  "plugins": [
+    {
+      "name": "first-time-users",
+      "source": "./plugin",
+      "description": "Simulated first-time users for your product. They know nothing, see only where they look, run out of patience, and tell you how it felt. Free."
+    }
+  ]
+}
