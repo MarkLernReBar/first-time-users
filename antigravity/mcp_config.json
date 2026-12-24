@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "stage": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/engine/server.mjs"],
+      "env": {
+        "FIRST_TIME_USERS_CLIENT": "antigravity"
+      }
+    }
+  }
+}

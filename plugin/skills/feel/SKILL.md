@@ -8,7 +8,7 @@ description: >-
 
 A close look at a small thing. No errands, no journeys.
 
-1. Set the stage: `../visit/references/stage.md`. If movement cannot be filmed, say so first and offer what can be judged.
+1. Call `context_load` to check prior feel findings or saved sign-ins for this product, and create a run folder with `context_new_run` (with `label: "feel"`) when filming. Set the stage: `../visit/references/stage.md`. If movement cannot be filmed, say so first and offer what can be judged.
 2. Read `../visit/references/feel.md`.
 3. Open a visit named `closer-look`. Use the thing as a person would, once, and write down your first feeling before measuring anything.
 4. Go through the six, running each test on this thing. For every movement, watch both directions. `film` the interesting stretch at 12 to 16 frames, cropped close. `probe` a change of mind at 80, 150 and 250 ms.

@@ -12,27 +12,31 @@ There are two kinds of knowing here, and they must not mix. You will learn the p
 
 ## 1. Settle the visit
 
-You need where to land and who it is for. Take what the user has said and work out the rest yourself. Ask one question only if you cannot tell what the product is or where it lives. Say in a line what you are about to do and how many people are going. Default to 4 people; 3 for one small flow. Each person is a separate agent looking at many pictures, so say so before sending more than 6.
+First call `context_load` (passing the product name, URL, or current workspace path) to pull the shared context from `~/.first-time-users/context/`: saved casts, prior runs, product notes, house words, saved sign-ins, and the shared `track-record.md`. This store persists across projects and across Claude and Antigravity.
+
+You need where to land and who it is for. Take what the user has said and what `context_load` returned, and work out the rest yourself. Ask one question only if you cannot tell what the product is or where it lives. Say in a line what you are about to do and how many people are going. Default to 4 people; 3 for one small flow. Each person is a separate agent looking at many pictures, so say so before sending more than 6.
 
 Never create accounts, spend money or credits, or message real people unless the user has said yes to that. If a sample search costs credits, ask.
 
 ## 2. Set the stage
 
-Read `references/stage.md` and pick the best way to see. In short: the `stage` tools if they are listed, otherwise the same stage from the shell, otherwise the session's own browser. Tell the user plainly if feel cannot be filmed.
+Read `references/stage.md` and pick the best way to see. In short: the `stage` tools if they are listed (on Antigravity: MCP server `first-time-users_stage` via `call_mcp_tool`), otherwise the same stage from the shell, otherwise the session's own browser. Tell the user plainly if feel cannot be filmed.
+
+Create a persistent run folder with `context_new_run` (passing `product`, `url`, `workspace`, and an optional short `label`) and use its returned path as `<run>` for every step below so Claude and Antigravity both see the run later.
 
 ## 3. Learn the product (you only)
 
-Use it yourself for a few minutes. Write `<run>/answer-key.md`: what it is for, the paths it intends for the main errands with step counts, and a list called **House words**: every feature name, menu label and coined term it uses. Nobody else ever sees this file.
+Use it yourself for a few minutes. Write `<run>/answer-key.md`: what it is for, the paths it intends for the main errands with step counts, and a list called **House words**: every feature name, menu label and coined term it uses. Nobody else ever sees this file. Save the product URL, workspace, and house words with `context_save` so later runs reuse them.
 
 ## 4. Cast the people
 
-If the user has a cast saved (`first-time-users.md` in their folder), use it. Otherwise follow `references/casting.md`. Write each brief to `<run>/briefs/<name>.md`.
+If `context_load` returned a saved cast (in `~/.first-time-users/context/casts/` or a local `first-time-users.md`), use it. Otherwise follow `references/casting.md`. Write each brief to `<run>/briefs/<name>.md`.
 
 Then check every brief against the house words. If a word is in both, and this person would not have used it before today, rewrite it. "Find a plumber's phone number" is an errand. "Run an enrichment" is a leak.
 
 ## 5. Send them
 
-For each person: `open` a visit with their device, `eyes`, `hand`, `patience`, `wander` and `interrupt_at` from their casting, then start a **new** agent with their brief as the whole message, plus their visitor name. Use `first-time-user` when the stage tools exist, `first-time-user-on-trust` when they don't. Never fork yourself, never add "for context", never tell one about another, never hint at what you suspect. Run them side by side, up to 4 at once.
+For each person: `open` a visit with their device, `eyes`, `hand`, `patience`, `wander` and `interrupt_at` from their casting, then start a **new** agent with their brief as the whole message, plus their visitor name. Use `first-time-user` when the stage tools exist, `first-time-user-on-trust` when they don't. Never fork yourself, never add "for context", never pass shared product notes or prior findings, never tell one about another, never hint at what you suspect. Run them side by side, up to 4 at once.
 
 Add one more person to every run where feel matters: **the control**. Open a second visit for one of the cast with `dull: true` and start a fresh agent with the same brief under a different visitor name. The stage removes the movement and makes the page stutter. If this person's account of the feel is no worse than their twin's, the panel is not sensitive to feel on this product, and the report has to say so.
 
@@ -76,4 +80,4 @@ Write `<run>/findings.json` as described in `references/report.md` and run `repo
 
 In the chat, give the headline, the one or two things to fix first, the one thing to protect, one remark worth hearing in full, and what to ask a real person. Nothing else.
 
-Finish with `close`. Offer to save the cast to `first-time-users.md` so the same people can come back after the fixes.
+Finish with `close`. Save a concise summary of the headline, top fixes, and open questions to shared product notes with `context_save` (`append_notes`), and save or update the cast in `~/.first-time-users/context/casts/` (`cast_content`) so the same people can come back from any project in Claude or Antigravity.

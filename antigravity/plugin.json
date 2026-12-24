@@ -1,0 +1,17 @@
+{
+  "name": "first-time-users",
+  "displayName": "First-Time Users",
+  "version": "0.3.0",
+  "description": "Simulated first-time users who see your product through pictures only, with persistent cross-project context shared between Claude and Antigravity.",
+  "author": {
+    "name": "Mark Lerner"
+  },
+  "homepage": "https://github.com/MarkLernReBar/first-time-users",
+  "repository": "https://github.com/MarkLernReBar/first-time-users",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Send first-time users to localhost:3000",
+    "Create a reusable panel of first-time users for my product",
+    "Show our shared first-time-users casts, recent runs, and track record"
+  ]
+}

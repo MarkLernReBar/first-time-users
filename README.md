@@ -2,7 +2,7 @@
 
 ![A project tool, dark except for where Marcus is looking: an upgrade message. "The one thing I came for."](docs/cover.jpg)
 
-**See your product like you've never seen it.** A free plugin for Claude.
+**See your product like you've never seen it.** A free plugin for Claude and Antigravity, with shared persistent context across projects.
 
 Give it a link. A few simulated people turn up, each with an errand, some patience and their own taste. None of them has heard of your features. You get back what worked, what lost them and how it felt, with film of each moment and everything they said along the way.
 
@@ -10,14 +10,28 @@ Give it a link. A few simulated people turn up, each with an errand, some patien
 
 ## Install
 
+### Claude Code
+
 ```
 /plugin marketplace add MarkLernReBar/first-time-users
 /plugin install first-time-users@first-time-users
 ```
 
-Type these in Claude Code. You need Node 18 or later and Chrome, Edge or Chromium.
+### Antigravity
+
+Clone this repo and install the Antigravity plugin (syncs shared files into `~/.gemini/config/plugins/first-time-users`):
+
+```
+node scripts/sync-plugins.mjs --install-agy
+```
+
+You need Node 18 or later and Chrome, Edge or Chromium.
 
 Then say **"send some first-time users to localhost:3000"**.
+
+## Shared persistent context
+
+Casts, product profiles, house words, durable product notes, runs, reports, saved sign-ins, and your real-user calibration `track-record.md` are stored in `~/.first-time-users/context/` (overridable via `FIRST_TIME_USERS_HOME`). Both Claude and Antigravity read fresh from disk and write atomically, so switching projects or switching between Claude and Antigravity carries the same people and history forward.
 
 ## See a report
 
@@ -37,8 +51,10 @@ Found something wrong? [Open an issue](https://github.com/MarkLernReBar/first-ti
 
 | Folder | |
 |---|---|
-| `plugin` | The plugin itself. This is all that gets installed |
-| `plugin/engine` | The browser, the camera and the report |
+| `plugin` | The Claude plugin |
+| `antigravity` | The Antigravity plugin (`plugin.json`, `mcp_config.json`, `rules/`, `agents/`, synced `skills/` & `engine/`) |
+| `plugin/engine` | The browser, camera, shared context store, and report builder |
+| `scripts` | `node scripts/sync-plugins.mjs [--check \| --install-agy \| --sync-claude-local \| --pack]` |
 | `docs` | The sample report |
 | `tests` | `node --test tests/*.test.mjs` |
 

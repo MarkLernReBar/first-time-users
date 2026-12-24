@@ -16,7 +16,7 @@ if (cmd === '--serve') {
 else {
   if (cmd === 'setup') { console.log(setup()); process.exit(0); }
   let args = {}; if (raw) { try { args = JSON.parse(raw === '-' ? fs.readFileSync(0, 'utf8') : raw); } catch { console.error('The second argument must be JSON (or - to read it from standard input).'); process.exit(2); } }
-  if (args.run) args.run = path.resolve(args.run); for (const k of ['findings', 'file']) if (args[k]) args[k] = path.resolve(args[k]);
+  if (args.run) args.run = path.resolve(args.run); for (const k of ['findings', 'file', 'workspace']) if (args[k]) args[k] = path.resolve(args[k]);
   const find = async () => { try { const o = JSON.parse(fs.readFileSync(note, 'utf8')); process.kill(o.pid, 0); return o; } catch { return null; } };
   let o = await find(); if (!o) { if (cmd === 'stop') { console.log('Nothing was running.'); process.exit(0); } spawn(process.execPath, [me, '--serve'], { detached: true, stdio: 'ignore' }).unref(); for (let i = 0; i < 60 && !(o = await find()); i++) await new Promise(r => setTimeout(r, 100)); }
   if (!o) { console.error('The stage did not start.'); process.exit(1); }

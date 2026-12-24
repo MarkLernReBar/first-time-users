@@ -30,7 +30,7 @@ Everyone talks to themselves the whole way through. Every remark is kept beside 
 
 ## What it needs
 
-Node 18 or later and Chrome, Edge or Chromium. The first run installs a small browser driver (playwright-core) from npm if there isn't one. No account, no key. Sessions, film and saved sign-ins stay on the machine it runs on; what the people see goes to Claude, as in any chat.
+Node 18 or later and Chrome, Edge or Chromium. The first run installs a small browser driver (playwright-core) from npm if there isn't one. No account, no key. Sessions, film, saved sign-ins, casts, product notes, and the shared track record stay on your machine under `~/.first-time-users/` (override with `FIRST_TIME_USERS_HOME`), shared across projects and across both Claude and Antigravity. What the people see goes to the model, as in any chat.
 
 In Claude's cloud workspace, outside websites have to be allowed first (Settings, Capabilities). Local addresses and HTML files work without that. If the plugin's own browser can't reach your product it uses the session's browser, where movement can't always be filmed.
 

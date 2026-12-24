@@ -3,15 +3,19 @@
 Choose the first that works. Say which one you used in the report's limits.
 
 ## A. The stage tools
-Tools ending in `glance`, `click`, `open`, `journal` and so on, from this plugin's `stage` server. A real browser, filmed at up to 60 frames a second. The `first-time-user` agent is given only the visitor tools, so it cannot read code, search or peek. Run `setup` once if the browser driver is missing.
+Tools ending in `glance`, `click`, `open`, `journal`, `context_load`, `context_save`, `context_new_run` and so on, from this plugin's `stage` server (in Claude: `mcp__plugin_first-time-users_stage__*`; in Antigravity: `call_mcp_tool` with `ServerName: "first-time-users_stage"`). A real browser, filmed at up to 60 frames a second. The `first-time-user` agent is given only the visitor tools, so it cannot read code, search, read shared context, or peek. Run `setup` once if the browser driver is missing.
 
 ## B. The same stage from the shell
 If those tools are not listed but there is a shell:
 
     node <plugin folder>/engine/cli.mjs tools
+    node <plugin folder>/engine/cli.mjs context_load '{"workspace":"."}'
     node <plugin folder>/engine/cli.mjs open '{"visitor":"dana","url":"https://…","run":"/abs/path/run"}'
 
-The plugin folder is two folders above the skill's own folder. Pictures are saved and their paths printed; open them with the file reader. Start people as `first-time-user-on-trust` and put this in their message: the full command for their eyes and hands, their visitor name, the list of visitor tools only (glance, first_impression, look, look_closer, mutter, click, type, press, scroll, hover, drag, wait, go_back, leave, with their arguments), and "open each picture it prints". Leave out `journal`, `film`, `probe` and the run folder.
+The plugin folder is two folders above the skill's own folder (on Antigravity: `~/.gemini/config/plugins/first-time-users`). Pictures are saved and their paths printed; open them with the file reader. Start people as `first-time-user-on-trust` and put this in their message: the full command for their eyes and hands, their visitor name, the list of visitor tools only (glance, first_impression, look, look_closer, mutter, click, type, press, scroll, hover, drag, wait, go_back, leave, with their arguments), and "open each picture it prints". Leave out `journal`, `film`, `probe`, `context_*` and the run folder.
+
+## Shared persistent context
+All casts, product profiles, product notes, persistent runs, saved sign-ins, and the shared `track-record.md` live under `~/.first-time-users/context/` (or `$FIRST_TIME_USERS_HOME/context`). Both Claude and Antigravity read fresh from disk on every call and write atomically, so switching projects or switching between Claude and Antigravity preserves full history. Never pass `context_*` tools or shared notes to a `first-time-user` visitor agent.
 
 Cloud workspaces often block outside websites. If `open` says the site could not be reached, do not try other routes from the shell. Tell the user they can add the site's domain under Settings, Capabilities, and go on with C. Local addresses, prototypes and HTML files work without that.
 
