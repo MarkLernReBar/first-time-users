@@ -12,7 +12,7 @@ import { createIosAdapter, createAndroidAdapter } from './adapters/mobile.mjs';
 import { createLinuxDesktopAdapter, createMacOsDesktopAdapter, createWindowsDesktopAdapter } from './adapters/desktop.mjs';
 import { createScreenReaderDriver } from './adapters/screen-reader.mjs';
 import {
-  decodeImageRgba,
+  decodeImageBatchRgba,
   diffRgba,
   apartBuffers,
   cropBuffer,
@@ -97,10 +97,20 @@ export class Stage {
   }
 
   async ensureBrowser() {
-    if (!this.browser?.isConnected()) {
-      this.browser = await launchChromium(false);
+    if (this.browser?.isConnected()) return this.browser;
+    if (!this._browserPromise) {
+      this._browserPromise = launchChromium(false)
+        .then(b => {
+          this.browser = b;
+          this._browserPromise = null;
+          return b;
+        })
+        .catch(err => {
+          this._browserPromise = null;
+          throw err;
+        });
     }
-    return this.browser;
+    return this._browserPromise;
   }
 
   createAdapter(surface) {
@@ -406,13 +416,16 @@ export class Stage {
     const every = Math.max(1, Math.ceil(run.length / 120));
     const F = run.filter((_, i) => i % every === 0 || i === run.length - 1);
 
-    const firstSmall = await decodeImageRgba(F[0].b, 200);
+    // Single batched ffmpeg/sharp decode for all sampled frames (replaces N serial subprocess spawns!).
+    const decoded = await decodeImageBatchRgba(F.map(f => f.b), 200);
+    const firstSmall = decoded[0];
     let prevSmall = firstSmall;
     let u = [1, 1, 0, 0];
     let tot = 0;
 
-    for (const f of F.slice(1)) {
-      const cur = await decodeImageRgba(f.b, 200);
+    for (let i = 1; i < F.length; i++) {
+      const f = F[i];
+      const cur = decoded[i];
       const stepD = diffRgba(prevSmall.rgba, cur.rgba, firstSmall.width, firstSmall.height);
       const allD = diffRgba(firstSmall.rgba, cur.rgba, firstSmall.width, firstSmall.height);
       prevSmall = cur;

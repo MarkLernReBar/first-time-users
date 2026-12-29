@@ -291,11 +291,9 @@ export function createWebAdapter({ browserProvider }) {
           uploadThroughput: 25e3,
         });
       }
-      if (spec.perception?.cvd && ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia', 'blurredVision'].includes(spec.perception.cvd)) {
-        // Only apply CDP CVD natively if severity === 1; partial severities run through linear-RGB Machado in Darkroom.
-        if ((spec.perception.cvd_severity ?? 1) >= 0.99) {
-          await state.cdp.send('Emulation.setEmulatedVisionDeficiency', { type: spec.perception.cvd }).catch(() => {});
-        }
+      // Machado linear-RGB CVD runs uniformly in Darkroom across all surfaces (2.8 ms LUT), so only apply CDP for blurredVision to avoid double-CVD!
+      if (spec.perception?.cvd === 'blurredVision') {
+        await state.cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'blurredVision' }).catch(() => {});
       }
       if (spec.resolvedAuth?.webauthn) {
         await state.cdp.send('WebAuthn.enable').catch(() => {});

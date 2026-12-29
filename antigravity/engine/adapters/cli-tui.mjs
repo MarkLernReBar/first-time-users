@@ -339,8 +339,8 @@ export function createCliTuiAdapter() {
   }
 
   function sendPty(obj) {
-    if (state.proc && !state.exited) {
-      state.proc.stdin.write(JSON.stringify(obj) + '\n');
+    if (state.proc && !state.exited && state.proc.stdin?.writable && !state.proc.stdin.destroyed) {
+      try { state.proc.stdin.write(JSON.stringify(obj) + '\n'); } catch {}
     }
   }
 
@@ -387,6 +387,8 @@ export function createCliTuiAdapter() {
         },
         stdio: ['pipe', 'pipe', 'pipe'],
       });
+      state.proc.stdin.on('error', () => {});
+      state.proc.on('exit', () => { state.exited = true; });
 
       let buf = '';
       let renderTimer = null;
@@ -577,8 +579,14 @@ export function createCliTuiAdapter() {
     },
 
     async close() {
-      try { sendPty({ op: 'kill' }); } catch {}
-      try { state.proc?.kill('SIGTERM'); } catch {}
+      const p = state.proc;
+      if (p) {
+        try { sendPty({ op: 'kill' }); } catch {}
+        state.exited = true;
+        state.proc = null;
+        try { p.stdin?.end(); } catch {}
+        try { p.kill('SIGTERM'); } catch {}
+      }
       if (state.sandboxHome) {
         fs.rmSync(state.sandboxHome, { recursive: true, force: true });
         state.sandboxHome = null;

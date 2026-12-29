@@ -48,12 +48,28 @@ export function postDaemon(meta, endpoint, headers, body) {
   });
 }
 
+function pingHealth(port) {
+  return new Promise(resolve => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/health', timeout: 800 }, res => {
+      res.resume();
+      resolve(res.statusCode === 200);
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+
 export async function findRunningDaemon(home = homeDir()) {
+  const metaFile = daemonMetaPath(home);
   try {
-    const meta = JSON.parse(fs.readFileSync(daemonMetaPath(home), 'utf8'));
+    const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
     process.kill(meta.pid, 0);
-    return meta;
+    if (await pingHealth(meta.port)) return meta;
+    // Process alive or PID recycled, but daemon not healthy: clean stale metadata so ensureDaemon respawns cleanly.
+    try { fs.unlinkSync(metaFile); } catch {}
+    return null;
   } catch {
+    try { if (fs.existsSync(metaFile)) fs.unlinkSync(metaFile); } catch {}
     return null;
   }
 }
@@ -96,11 +112,15 @@ async function runServer() {
   };
 
   const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://127.0.0.1');
+    if (req.method === 'GET' && u.pathname === '/health') {
+      res.setHeader('content-type', 'application/json');
+      return res.end(JSON.stringify({ ok: true, pid: process.pid, visits: stage.visits.size }));
+    }
     if (req.method !== 'POST') {
       res.statusCode = 405;
       return res.end('{"error":"Method not allowed"}');
     }
-    const u = new URL(req.url, 'http://127.0.0.1');
     let body = '';
     req.on('data', c => (body += c));
     req.on('end', async () => {
