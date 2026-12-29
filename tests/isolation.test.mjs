@@ -131,3 +131,52 @@ test('out-of-band IPI sentinel flags prompt-injection payloads in screen text', 
   ]);
   assert.ok(hits.length >= 2);
 });
+
+function parseAgentFrontmatter(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  assert.ok(m, `Missing YAML frontmatter in ${filePath}`);
+  const fm = {};
+  let currentList = null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const item = line.match(/^\s*-\s+(.+?)\s*$/);
+    if (item && currentList) {
+      fm[currentList].push(item[1].replace(/^["']|["']$/g, ''));
+      continue;
+    }
+    const kv = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+    if (!kv) continue;
+    const [, k, v] = kv;
+    if (v === '') {
+      fm[k] = [];
+      currentList = k;
+    } else {
+      currentList = null;
+      fm[k] = v === 'true' ? true : v === 'false' ? false : v.replace(/^["']|["']$/g, '');
+    }
+  }
+  return fm;
+}
+
+test('Antigravity agent frontmatter uses inheritMcp (not call_mcp_tool in tools) and keeps synthetic-user blind to files/shell', () => {
+  const synth = parseAgentFrontmatter(path.join(ROOT, 'antigravity', 'agents', 'synthetic-user.md'));
+  const listener = parseAgentFrontmatter(path.join(ROOT, 'antigravity', 'agents', 'listener.md'));
+
+  for (const [label, fm] of [['synthetic-user', synth], ['listener', listener]]) {
+    assert.equal(fm.subagent, true, `${label} must set subagent: true`);
+    assert.equal(fm.mainAgent, false, `${label} must set mainAgent: false`);
+    assert.equal(fm.inheritMcp, true, `${label} must set inheritMcp: true to receive MCP tools`);
+    assert.ok(Array.isArray(fm.tools), `${label} must declare explicit tools allowlist`);
+    assert.ok(!fm.tools.includes('call_mcp_tool'), `${label} must not put call_mcp_tool in tools (unknown built-in registry component)`);
+    assert.ok(fm.tools.includes('send_message'), `${label} must allow send_message`);
+  }
+
+  for (const forbidden of ['read_file', 'write_file', 'edit_file', 'run_command', 'view_file', 'search_web']) {
+    assert.ok(!synth.tools.includes(forbidden), `synthetic-user must stay blind to ${forbidden}`);
+  }
+  assert.deepEqual(synth.tools, ['send_message']);
+
+  for (const needed of ['read_file', 'write_file', 'run_command', 'send_message']) {
+    assert.ok(listener.tools.includes(needed), `listener should include ${needed}`);
+  }
+});

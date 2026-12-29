@@ -172,7 +172,8 @@ test('visitor isolation: director/context tools are absent from synthetic-user a
 
   const agyAgent = fs.readFileSync(path.join(ROOT, 'antigravity', 'agents', 'synthetic-user.md'), 'utf8');
   const fm = agyAgent.match(/^---\n([\s\S]*?)\n---/)[1];
-  assert.match(fm, /- call_mcp_tool/);
+  assert.match(fm, /^inheritMcp:\s*true$/m);
   assert.match(fm, /- send_message/);
+  assert.doesNotMatch(fm, /- call_mcp_tool/);
   assert.doesNotMatch(fm, /- (read_file|write_file|edit_file|run_command|search_web)/);
 });

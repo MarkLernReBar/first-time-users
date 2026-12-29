@@ -93,6 +93,23 @@ export class Stage {
         const v = this.visits.get(slug(visitor));
         if (v) v.adapter.allowLabel?.(label);
       },
+      resolveClip: (visitor, step) => {
+        const v = this.visits.get(slug(visitor));
+        if (!v) return null;
+        const p = path.join(v.dir, 'step-' + String(step).padStart(2, '0'), 'clip.mp4');
+        return fs.existsSync(p) ? p : null;
+      },
+    });
+  }
+
+  publishTheater(v, payload = {}) {
+    this.theater.publish({
+      visitor: v.id,
+      surface: v.surface,
+      lifecycle: v.j.lifecycle,
+      eyes: v.eyes,
+      perception: v.perception,
+      ...payload,
     });
   }
 
@@ -557,6 +574,13 @@ export class Stage {
       const srRes = await v.sr.announceCurrent();
       s.a11y = srRes.a11y;
       this.write(v);
+      this.publishTheater(v, {
+        step: s.n,
+        action: s.kind,
+        caption: s.reaction || s.thinking || s.muttered?.at(-1) || srRes.text.slice(0, 140),
+        held: s.held || null,
+        appraisal: v.appraisal,
+      });
       const text = tagUntrustedObservation([s.held || (s.error && `That did not work: ${s.error}`), ...(s.told || []), extra, srRes.text].filter(Boolean).join('\n'));
       return { text, images: [] };
     }
@@ -591,10 +615,7 @@ export class Stage {
     });
 
     // Publish live state to Observation Room theater.
-    this.theater.publish({
-      visitor: v.id,
-      surface: v.surface,
-      lifecycle: v.j.lifecycle,
+    this.publishTheater(v, {
       step: s.n,
       action: s.kind,
       caption: s.reaction || s.thinking || s.muttered?.at(-1) || s.words,
@@ -603,6 +624,9 @@ export class Stage {
       perceivedImage: perceived.base64,
       fixation: perceived.fixations[0] ? [perceived.fixations[0].x, perceived.fixations[0].y] : null,
       appraisal: v.appraisal,
+      clipPath: s.mp4 || null,
+      hasClip: Boolean(s.mp4 && fs.existsSync(s.mp4)),
+      softKeyboard: softKb,
     });
 
     const memHint = v.workingMem.evicted_count > 0
@@ -682,6 +706,15 @@ export class Stage {
     const shot = await v.adapter.screenshot();
     const viewed = await this.see(v, shot.buffer, null, { isGlance: true });
     v.glanced = true;
+    this.publishTheater(v, {
+      step: v.n,
+      action: 'glance',
+      caption: 'First 2-second glance…',
+      rawImage: shot.buffer.toString('base64'),
+      perceivedImage: viewed.base64,
+      fixation: viewed.fixations[0] ? [viewed.fixations[0].x, viewed.fixations[0].y] : null,
+      appraisal: v.appraisal,
+    });
     return {
       text: tagUntrustedObservation('This is about two seconds of looking: only the largest, highest-contrast spots register. Say what you make of it with first_impression before you look properly.'),
       images: [viewed.base64],
@@ -694,10 +727,25 @@ export class Stage {
     this.write(v);
     if (v.eyes === 'blind_screen_reader' && v.sr) {
       const sr = await v.sr.announceCurrent();
+      this.publishTheater(v, {
+        step: v.n,
+        action: 'first_impression',
+        caption: gut || what_is_it || 'First impression recorded.',
+        appraisal: v.appraisal,
+      });
       return { text: tagUntrustedObservation(`Now you begin navigating.\n${sr.text}`), images: [] };
     }
     const shot = await v.adapter.screenshot();
     const viewed = await this.see(v, shot.buffer, null);
+    this.publishTheater(v, {
+      step: v.n,
+      action: 'first_impression',
+      caption: gut || what_is_it || 'Looking properly…',
+      rawImage: shot.buffer.toString('base64'),
+      perceivedImage: viewed.base64,
+      fixation: viewed.fixations[0] ? [viewed.fixations[0].x, viewed.fixations[0].y] : null,
+      appraisal: v.appraisal,
+    });
     return {
       text: tagUntrustedObservation(`Now you look properly. The screen is ${v.w * v.k} by ${v.h * v.k}.${v.eyes === 'skims' ? ' Sharp where your eyes landed and coarse elsewhere. Use look_closer to read another spot.' : ''}`),
       images: [viewed.base64],
@@ -714,6 +762,14 @@ export class Stage {
     const shot = await v.adapter.screenshot();
     const lastSpot = v.j.looked?.at(-1)?.slice(1) || null;
     const viewed = await this.see(v, shot.buffer, lastSpot);
+    this.publishTheater(v, {
+      step: v.n,
+      action: 'look',
+      rawImage: shot.buffer.toString('base64'),
+      perceivedImage: viewed.base64,
+      fixation: viewed.fixations[0] ? [viewed.fixations[0].x, viewed.fixations[0].y] : null,
+      appraisal: v.appraisal,
+    });
     return { text: tagUntrustedObservation(`The screen now, ${v.w * v.k} by ${v.h * v.k}.`), images: [viewed.base64] };
   }
 
@@ -726,6 +782,15 @@ export class Stage {
     const shot = await v.adapter.screenshot();
     const viewed = await this.see(v, shot.buffer, [a / v.w, b / v.h]);
     this.write(v);
+    this.publishTheater(v, {
+      step: v.n,
+      action: 'look_closer',
+      caption: say ? String(say) : undefined,
+      rawImage: shot.buffer.toString('base64'),
+      perceivedImage: viewed.base64,
+      fixation: viewed.fixations[0] ? [viewed.fixations[0].x, viewed.fixations[0].y] : null,
+      appraisal: v.appraisal,
+    });
     return { text: tagUntrustedObservation(`Your eyes moved. The screen is ${v.w * v.k} by ${v.h * v.k}.`), images: [viewed.base64] };
   }
 
@@ -734,7 +799,7 @@ export class Stage {
     if (v.left) throw new Say('You have left.');
     (v.j.steps.at(-1).muttered ||= []).push(String(say));
     this.write(v);
-    this.theater.publish({ visitor: v.id, caption: String(say) });
+    this.publishTheater(v, { caption: String(say) });
     return { text: 'Mm.' };
   }
 
@@ -1046,6 +1111,7 @@ export class Stage {
   async theater_approve({ visitor, allow_label }) {
     const v = this.get(visitor);
     v.adapter.allowLabel?.(allow_label);
+    this.theater.markApproved(v.id, allow_label);
     return { text: `Approved "${allow_label}" for ${visitor}.` };
   }
 

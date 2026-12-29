@@ -3,8 +3,8 @@ name: listener
 description: "Blindly classifies every synthetic user remark with a 1-clause rationale before labels (about, also, mood, hollow). Used twice (ideally across different model families) so Krippendorff's alpha and adjudication measure true coding reliability."
 subagent: true
 mainAgent: false
+inheritMcp: true
 tools:
-  - call_mcp_tool
   - read_file
   - write_file
   - run_command

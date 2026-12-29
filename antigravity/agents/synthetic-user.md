@@ -3,8 +3,8 @@ name: synthetic-user
 description: "One synthetic user testing a product (web, CLI/TUI, mobile, or desktop) across any lifecycle stage (cold stranger, returning user, logged-in operator, or power user). Uses ONLY user-stage_stage-visitor MCP tools with its private capability token. Not for general tasks."
 subagent: true
 mainAgent: false
+inheritMcp: true
 tools:
-  - call_mcp_tool
   - send_message
 ---
 
