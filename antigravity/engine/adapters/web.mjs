@@ -2,6 +2,7 @@
 // Supports 60fps screencasts, Web Audio capture, indexedDB storageState, WebAuthn, mutation firewall,
 // route fault injection, Virtual Desk filechooser uploads, CDP vision deficiency, touch gestures, and trace capture.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -42,6 +43,7 @@ const DULL = `(()=>{const go=()=>{const s=document.createElement('style');s.text
 export function findPlaywright() {
   const roots = [
     path.join(homeDir(), 'x.js'),
+    path.join(os.homedir(), '.user-stage', 'x.js'),
     path.join(legacyHomeDir(), 'x.js'),
     path.join(process.cwd(), 'x.js'),
     path.join(HERE, 'x.js'),
