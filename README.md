@@ -1,61 +1,52 @@
-# First-Time Users
+# User Stage
 
-![A project tool, dark except for where Marcus is looking: an upgrade message. "The one thing I came for."](docs/cover.jpg)
+**Interactive synthetic user testing across Web, CLI/TUI, Mobile, and Desktop — for cold-start, logged-in, returning, and power-user workflows.**
 
-**See your product like you've never seen it.** A free plugin for Claude and Antigravity, with shared persistent context across projects.
-
-Give it a link. A few simulated people turn up, each with an errand, some patience and their own taste. None of them has heard of your features. You get back what worked, what lost them and how it felt, with film of each moment and everything they said along the way.
-
-**[How it works, what it won't do, and what it can't tell you](plugin/README.md)**
+A free plugin for **Claude Code**, **OpenAI Codex**, and **Antigravity**, sharing one persistent context store (`~/.user-stage/`), automatic migration from `~/.first-time-users/`, pixel-only foveated vision, zero-pixel screen-reader mode, 60 fps H.264 MP4 feel capture, OCC/Scherer emotional appraisal, blind cross-family Krippendorff's `α` coding, Live Observation Room streaming, and CI PR regression diffing.
 
 ## Install
 
 ### Claude Code
-
+```bash
+/plugin install user-stage --marketplace MarkLernReBar/first-time-users
 ```
-/plugin marketplace add MarkLernReBar/first-time-users
-/plugin install first-time-users@first-time-users
+*(Or classic two-step: `/plugin marketplace add MarkLernReBar/first-time-users` then `/plugin install user-stage@user-stage`, or local `claude --plugin-dir ./plugin`.)*
+
+### OpenAI Codex
+Open this repository in Codex (auto-discovered via `.agents/plugins/marketplace.json`) or install into `~/.agents/plugins/`:
+```bash
+node scripts/sync-plugins.mjs --install-codex
 ```
 
 ### Antigravity
-
-Clone this repo and install the Antigravity plugin (syncs shared files into `~/.gemini/config/plugins/first-time-users`):
-
-```
+```bash
 node scripts/sync-plugins.mjs --install-agy
 ```
 
-You need Node 18 or later and Chrome, Edge or Chromium.
+### Test & Verify
+```bash
+node scripts/sync-plugins.mjs --check
+node --test tests/*.test.mjs
+```
 
-Then say **"send some first-time users to localhost:3000"**.
+## Core Architecture
 
-## Shared persistent context
+- **Two-Axis Epistemic Isolation:** Every visitor stays 100% blind to code, DOM internals, `answer-key.md`, and developer intent (Axis A), while inhabiting realistic lifecycle profiles (Axis B: `cold_stranger`, `returning_user` with Ebbinghaus memory decay, `logged_in_operator` with RBAC + mutation firewall, or `power_user` with rival-tool habits).
+- **Hard Capability Split:** `stage-visitor` exposes only visitor tools with per-visitor tokens; `stage-director` exposes orchestration/analysis tools gated by `director.key` + `PreToolUse` hooks (`plugin/hooks/hooks.json` and `antigravity/hooks.json`).
+- **Multi-Surface `SurfaceAdapter` Layer:** Web (Playwright + CDP + virtual screen reader), CLI/TUI (POSIX PTY + ANSI raster frames + kernel `termios` password guard), Mobile (iOS `simctl`/`idb` + Android `adb`/`scrcpy`), and Desktop (Linux Docker/Wayland/`AT-SPI2`, macOS Lume/ScreenCaptureKit/`AXUIElement`, Windows Sandbox/DXGI/UIA).
+- **Analytical Rigor:** Chance-corrected Krippendorff's `α` (nominal, MASI set-valued, ordinal mood, Gwet's AC1), adjudicated dual-listener `consensus.json`, automated Behavioral-vs-Verbal Divergence detection (`polite_masking`, `unfounded_criticism`), Panel Diversity ($N_{\text{eff}}$), and stratified `calibration.json` with Spearman funnel concordance.
+- **DevEx & CI Loop:** Live WebSocket Observation Room (`theater_url`), `diff_runs` PR regression gates, and `export_repro` generating Playwright `.spec.ts` + `trace.zip`, VHS `.tape`, or Maestro `.yaml` stubs.
 
-Casts, product profiles, house words, durable product notes, runs, reports, saved sign-ins, and your real-user calibration `track-record.md` are stored in `~/.first-time-users/context/` (overridable via `FIRST_TIME_USERS_HOME`). Both Claude and Antigravity read fresh from disk and write atomically, so switching projects or switching between Claude and Antigravity carries the same people and history forward.
+## Repository Layout
 
-## See a report
-
-[`docs/sample-report.html`](docs/sample-report.html) is a real run on Halden, an invented project tool. Download it and open it in a browser to play the clips. Halden was built with rough edges that are common in tools like it, so this shows what a report looks like. It doesn't prove how much the plugin finds.
-
-## What is proven, and what isn't yet
-
-- **Tested:** the browser, the camera, the stops before real buttons, the timing of slow answers, and the check that refuses invented quotes. The full method has been run on two small invented products.
-- **Not proven yet:** a real product, a signed-in product, and how its findings compare with real people on the same product. If you have notes from real users, the `reality-check` skill keeps score. Please share what you find.
-- **Pictures only:** the visitor agent is given only the tools for looking and clicking. That lock hasn't been confirmed in an installed copy. Where those tools aren't available, a second version of the agent is told not to look at anything else.
-
-It is no substitute for real people. In [one study](https://arxiv.org/abs/2512.03568), AI walkthroughs finished nearly every task and found 3 trouble spots where people found 10. This plugin takes away some of those advantages, and every report ends with what to ask a few real people.
-
-Found something wrong? [Open an issue](https://github.com/MarkLernReBar/first-time-users/issues). Leave private screens out of it.
-
-## What is where
-
-| Folder | |
-|---|---|
-| `plugin` | The Claude plugin |
-| `antigravity` | The Antigravity plugin (`plugin.json`, `mcp_config.json`, `rules/`, `agents/`, synced `skills/` & `engine/`) |
-| `plugin/engine` | The browser, camera, shared context store, and report builder |
-| `scripts` | `node scripts/sync-plugins.mjs [--check \| --install-agy \| --sync-claude-local \| --pack]` |
-| `docs` | The sample report |
-| `tests` | `node --test tests/*.test.mjs` |
+| Folder | Role |
+| :--- | :--- |
+| `plugin/` | Canonical **Claude Code** plugin (`.claude-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json`, `agents/`, `engine/`, `skills/`) |
+| `codex/` | **OpenAI Codex** plugin (`.codex-plugin/plugin.json`, `.mcp.json`, `AGENTS.md`, `agents/`, synced `engine/` & `skills/`) |
+| `antigravity/` | **Antigravity** plugin (`plugin.json`, `mcp_config.json`, `hooks.json`, `rules/AGENTS.md`, `agents/`, synced `engine/` & `skills/`) |
+| `.claude-plugin/marketplace.json` | Claude Code marketplace catalog |
+| `.agents/plugins/marketplace.json` | Codex local/repo marketplace catalog |
+| `scripts/sync-plugins.mjs` | Syncs shared files across `plugin/`, `codex/`, and `antigravity/` (`--check`, `--install-agy`, `--install-codex`, `--sync-claude-local`, `--pack`) |
+| `tests/` | Automated suite (`node --test tests/*.test.mjs`) |
 
 MIT license.

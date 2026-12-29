@@ -1,10 +1,17 @@
 {
   "mcpServers": {
-    "stage": {
+    "stage-visitor": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/engine/server.mjs"],
+      "args": ["${CLAUDE_PLUGIN_ROOT}/engine/mcp-visitor.mjs"],
       "env": {
-        "FIRST_TIME_USERS_CLIENT": "claude"
+        "USER_STAGE_CLIENT": "claude"
+      }
+    },
+    "stage-director": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/engine/mcp-director.mjs"],
+      "env": {
+        "USER_STAGE_CLIENT": "claude"
       }
     }
   }

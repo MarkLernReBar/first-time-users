@@ -1,36 +1,27 @@
-# findings.json
+# findings.json & Verified Reporting
 
     {
-      "product": "Name", "date": "24 December 2026",
+      "product": "Name", "date": "29 December 2026",
       "headline": "The one thing to know, under 9 words",
-      "summary": "Two or three sentences: who came, how it went, what it was like to be there.",
-      "people": [{ "id": "marisol", "name": "Marisol", "who": "Runs the office at a roofing firm",
-                   "came_to": "Get a phone number", "outcome": "Left after 9 steps without it",
-                   "words": "Handsome, quiet, unsure", "quote": { "who": "marisol", "text": "exact words" } }],
-      "findings": [{ "title": "What a person would say went wrong", "kind": "works | look | feel | words | trust",
-                     "weight": 3, "who": ["marisol"], "happened": "What was on the screen, and what it did to them",
+      "summary": "Two or three sentences: who came (lifecycle + surface), how it went, what it felt like.",
+      "people": [{ "id": "marisol", "name": "Marisol", "who": "Ops admin at a roofing firm",
+                   "came_to": "Export last quarter's unpaid invoices", "outcome": "Left after 7 steps blocked by soft keyboard",
+                   "words": "Cramped, abrupt, hesitant", "quote": { "who": "marisol", "text": "exact words" } }],
+      "findings": [{ "title": "What a person would say went wrong", "kind": "works | look | feel | words | trust | a11y | security",
+                     "weight": 3, "who": ["marisol"], "happened": "What was on screen and what it did to them",
                      "quote": { "who": "marisol", "text": "exact words" }, "fix": "One concrete thing to try",
-                     "again": "Optional. It happened again to a second person.",
-                     "measured": "Optional. A number in a plain sentence.",
+                     "again": "Optional. Happened again to a second person.",
+                     "measured": "Optional. Exact latency, frame, or a11y count.",
                      "clip": { "who": "marisol", "step": 6 } }],
       "feel": { "natural": { "verdict": "holds | slips | breaks | not seen", "why": "…", "quote": {}, "clip": {} },
                 "native": {}, "smooth": {}, "flowing": {}, "liquid": {}, "alive": {} },
       "keep": [{ "title": "…", "why": "…", "clip": {} }],
-      "taste": ["Who liked it, who didn't, and what that says about who it's for"],
-      "ask": ["What to try with a real person, and what to watch for"],
-      "control": "Did the person on the stripped-down copy notice? Say so either way.",
-      "limits": ["…"]
+      "taste": ["Who liked it, who didn't, and why"],
+      "ask": ["3-5 concrete things to test with real people"],
+      "control": "Did the dull control visitor notice degraded feel?",
+      "limits": ["Simulated panel limits, surface/auth scope, calibration record"]
     }
 
-- The running dialogue goes in by itself: every remark, in order, beside the screen it was about, sorted by kind and mood, for every person. The report won't build until it has been sorted. Don't retype it.
-- What each person did (steps, dead presses, waits, doubts, wrong turns) is counted from the record and shown beside what they said.
-- `id` is the visitor name. `who` in findings lists only people who hit it, not the control.
-- A clip can take `from_ms`, `to_ms`, `box` (picture pixels: left, top, right, bottom) and `still: true` for a single picture. Trim to the moment.
-- "Slips" and "breaks" need a clip. Leave out `quote` or `clip` when there isn't one.
-- Six to ten findings at most. Merge those with one cause.
-- Write for the person who will fix it: plain words, no jargon, no "users reported".
-
-Always say in the limits:
-- These people are simulated. They are good at finding confusion, dead ends and rough moments. They are weaker on whether someone would love it, pay for it or come back. Treat those as questions to put to a few real people.
-- How the product was seen, and what was not reached.
-- How many people came, and that four agreeing is not a survey.
+- `report` merges all listeners via `sorted/consensus.json` (never dropping `listener-2`), embeds Krippendorff's `α`, Behavioral-vs-Verbal Divergence counts, Panel Diversity ($N_{\text{eff}}$), Calibration badges, and H.264 MP4 clips, and emits machine-readable `run-metrics.json` for `diff_runs`.
+- Quotes are checked strictly against visitor journals (including retrospective `recall` answers). Missing quotes or film fail the build.
+- Keep to 6–10 findings max, merged by root cause.

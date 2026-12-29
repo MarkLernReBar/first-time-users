@@ -1,8 +1,8 @@
 {
-  "name": "first-time-users",
-  "displayName": "First-Time Users",
-  "version": "0.3.0",
-  "description": "Simulated first-time users who see your product through pictures only, with persistent cross-project context shared between Claude and Antigravity.",
+  "name": "user-stage",
+  "displayName": "User Stage",
+  "version": "1.0.0",
+  "description": "Interactive synthetic user testing across Web, CLI/TUI, Mobile, and Desktop — cold-start, logged-in, returning, and power-user journeys with pixel-only vision, MP4 feel capture, and persistent Claude/Antigravity context.",
   "author": {
     "name": "Mark Lerner"
   },
@@ -10,8 +10,8 @@
   "repository": "https://github.com/MarkLernReBar/first-time-users",
   "logo": "assets/icon.png",
   "suggestedPrompts": [
-    "Send first-time users to localhost:3000",
-    "Create a reusable panel of first-time users for my product",
-    "Show our shared first-time-users casts, recent runs, and track record"
+    "Send synthetic users (stranger, logged-in operator, power user) to localhost:3000",
+    "Run a visual CLI/TUI usability test on my terminal tool",
+    "Diff UX and feel regressions between my baseline run and this PR"
   ]
 }

@@ -1,0 +1,41 @@
+{
+  "name": "user-stage",
+  "version": "1.0.0",
+  "description": "Interactive synthetic user testing across Web, CLI/TUI, Mobile, and Desktop — cold-start, logged-in, returning, and power-user journeys with pixel-only foveated vision, 60 fps MP4 feel capture, blind cross-family coding, and shared persistent context across Codex, Claude Code, and Antigravity.",
+  "author": {
+    "name": "Mark Lerner"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/MarkLernReBar/first-time-users",
+  "repository": "https://github.com/MarkLernReBar/first-time-users",
+  "keywords": [
+    "synthetic-user-testing",
+    "simulated-usability-testing",
+    "ux",
+    "usability",
+    "personas",
+    "accessibility",
+    "cli-testing",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "User Stage",
+    "shortDescription": "Interactive synthetic user testing across Web, CLI, Mobile, Desktop",
+    "longDescription": "Send blind synthetic users across cold-start, logged-in, returning, and power-user journeys on Web, CLI/TUI, Mobile, and Desktop. Captures 60 fps H.264 MP4 feel clips, non-recoverable foveated vision, zero-pixel screen-reader speech, OCC/Scherer emotional appraisal, Krippendorff alpha dual-listener coding, Live Observation Room streaming, and CI PR regression diffs. Shares persistent casts, runs, memory ledgers, encrypted sign-ins, and calibration history at ~/.user-stage/ across Codex, Claude Code, and Antigravity.",
+    "composerIcon": "./assets/icon.png",
+    "developerName": "Mark Lerner",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Send synthetic users (stranger, logged-in operator, power user) to localhost:3000",
+      "Run a visual CLI/TUI usability test on my terminal tool",
+      "Diff UX and feel regressions between my baseline run and this PR"
+    ]
+  }
+}

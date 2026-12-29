@@ -1,0 +1,16 @@
+{
+  "user-stage-visitor-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "call_mcp_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guard-visitor.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

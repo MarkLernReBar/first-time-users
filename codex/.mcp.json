@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "stage-visitor": {
+      "cwd": ".",
+      "command": "node",
+      "args": ["./engine/mcp-visitor.mjs"],
+      "env": {
+        "USER_STAGE_CLIENT": "codex"
+      }
+    },
+    "stage-director": {
+      "cwd": ".",
+      "command": "node",
+      "args": ["./engine/mcp-director.mjs"],
+      "env": {
+        "USER_STAGE_CLIENT": "codex",
+        "USER_STAGE_DIRECTOR_HANDSHAKE": "1"
+      }
+    }
+  }
+}

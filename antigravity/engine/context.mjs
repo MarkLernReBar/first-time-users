@@ -1,39 +1,36 @@
-// Shared persistent context across projects and hosts (Claude & Antigravity).
-// Disk is the single source of truth: every read hits disk fresh, every write is atomic (temp + rename).
+// Shared persistent context across projects and hosts (Claude & Antigravity) under ~/.user-stage/context/.
+// Auto-migrates existing ~/.first-time-users/ data atomically on first access.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import {
+  homeDir,
+  contextDir,
+  signinsDir,
+  clientTag,
+  safeSlug,
+  atomicWrite,
+  ensureMigrated,
+} from './migrate.mjs';
+import { summarizeCalibration } from './calibration.mjs';
+
+export { homeDir, contextDir, clientTag, safeSlug };
 
 const bad = m => Object.assign(new Error(m), { plain: true });
-
-export const homeDir = () => process.env.FIRST_TIME_USERS_HOME || path.join(os.homedir(), '.first-time-users');
-export const contextDir = (home = homeDir()) => path.join(home, 'context');
-export const clientTag = source => String(source || process.env.FIRST_TIME_USERS_CLIENT || 'unknown').trim().toLowerCase() || 'unknown';
-
-export function safeSlug(input, fallback = '') {
-  const s = String(input || '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 60);
-  if (!s || s === '.' || s === '..') return fallback;
-  return s;
-}
 
 export function normalizeUrl(raw) {
   if (!raw || !String(raw).trim()) return null;
   let s = String(raw).trim();
-  if (!/^(https?|file):/i.test(s)) {
+  if (!/^(https?|file|cli|app):/i.test(s)) {
     s = (/^(localhost|127\.|\[::1\])/.test(s) ? 'http://' : 'https://') + s;
   }
   try {
     const u = new URL(s);
-    const cleaned = u.protocol === 'file:' ? u.href : `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`;
-    return { raw: cleaned, origin: u.protocol === 'file:' ? u.href : u.origin, host: u.host.toLowerCase() };
+    const cleaned = ['file:', 'cli:', 'app:'].includes(u.protocol)
+      ? u.href
+      : `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`;
+    return { raw: cleaned, origin: ['file:', 'cli:', 'app:'].includes(u.protocol) ? u.href : u.origin, host: u.host.toLowerCase() };
   } catch {
-    return null;
+    return { raw: s, origin: s, host: '' };
   }
 }
 
@@ -42,27 +39,12 @@ function normalizeWorkspace(ws) {
   return path.resolve(String(ws).trim());
 }
 
-function atomicWrite(filePath, content, mode) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tmp = `${filePath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmp, content, mode ? { mode } : undefined);
-  fs.renameSync(tmp, filePath);
-}
-
 function readJson(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return null; }
 }
 
 function readText(filePath) {
-  try {
-    return fs.readFileSync(filePath, 'utf8');
-  } catch {
-    return null;
-  }
+  try { return fs.readFileSync(filePath, 'utf8'); } catch { return null; }
 }
 
 function dedupeStrings(items, caseInsensitive = false) {
@@ -89,12 +71,36 @@ function listCasts(ctxRoot) {
 }
 
 function listSignins(home) {
-  const dir = path.join(home, 'signins');
+  const dir = signinsDir(home);
+  if (!fs.existsSync(dir)) return [];
+  const names = new Set();
+  for (const f of fs.readdirSync(dir)) {
+    if (f.startsWith('.')) continue;
+    if (f.endsWith('.enc.json')) names.add(f.slice(0, -9));
+    else if (f.endsWith('.json')) names.add(f.slice(0, -5));
+  }
+  return [...names].sort();
+}
+
+function listScenarios(productDir) {
+  const dir = path.join(productDir, 'scenarios');
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir)
     .filter(f => f.endsWith('.json') && !f.startsWith('.'))
     .sort()
-    .map(f => f.slice(0, -5));
+    .map(f => ({ name: f.slice(0, -5), path: path.join(dir, f), spec: readJson(path.join(dir, f)) }));
+}
+
+function listMemories(productDir) {
+  const dir = path.join(productDir, 'memory');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter(f => f.endsWith('.json') && !f.startsWith('.'))
+    .sort()
+    .map(f => {
+      const m = readJson(path.join(dir, f)) || {};
+      return { persona: f.slice(0, -5), sessions: m.sessions || 0, lastVisitAt: m.lastVisitAt || '' };
+    });
 }
 
 function scanRuns(productDir, limit = 15) {
@@ -121,6 +127,7 @@ function scanRuns(productDir, limit = 15) {
       id,
       path: runPath,
       label: meta.label || '',
+      surface: meta.surface || 'web',
       url: meta.url || '',
       createdAt: meta.createdAt || '',
       createdBy: meta.createdBy || '',
@@ -195,19 +202,22 @@ function matchProduct(products, { product, url, workspace }) {
 }
 
 export function loadContext({ product, url, workspace, cast, home = homeDir() } = {}) {
+  ensureMigrated({ home });
   const ctxRoot = contextDir(home);
   const products = listProducts(ctxRoot);
   const casts = listCasts(ctxRoot);
   const signins = listSignins(home);
   const trackRecordPath = path.join(ctxRoot, 'track-record.md');
   const trackRecord = readText(trackRecordPath);
+  const calibration = summarizeCalibration(home);
 
   const matched = matchProduct(products, { product, url, workspace });
   const runs = matched ? scanRuns(matched.dir, 15) : [];
+  const scenarios = matched ? listScenarios(matched.dir) : [];
+  const memories = matched ? listMemories(matched.dir) : [];
   const notesPath = matched ? path.join(matched.dir, 'notes.md') : null;
   const notes = notesPath ? readText(notesPath) : null;
 
-  // Resolve cast: explicit -> product defaultCast -> cast named after product -> default.md
   const castCandidates = dedupeStrings([
     cast && safeSlug(cast),
     matched?.profile.defaultCast && safeSlug(matched.profile.defaultCast),
@@ -223,13 +233,14 @@ export function loadContext({ product, url, workspace, cast, home = homeDir() } 
     }
   }
 
-  // Detect legacy workspace files so existing local casts/track-records are never missed.
   const normWs = normalizeWorkspace(workspace);
   const workspaceFiles = {};
   if (normWs && fs.existsSync(normWs)) {
-    const localCast = path.join(normWs, 'first-time-users.md');
+    for (const fname of ['user-stage.md', 'first-time-users.md']) {
+      const p = path.join(normWs, fname);
+      if (fs.existsSync(p)) { workspaceFiles.cast = { path: p, content: readText(p) || '' }; break; }
+    }
     const localTrack = path.join(normWs, 'track-record.md');
-    if (fs.existsSync(localCast)) workspaceFiles.cast = { path: localCast, content: readText(localCast) || '' };
     if (fs.existsSync(localTrack)) workspaceFiles.trackRecord = { path: localTrack, content: readText(localTrack) || '' };
   }
 
@@ -246,6 +257,8 @@ export function loadContext({ product, url, workspace, cast, home = homeDir() } 
     if (p.workspaces.length) lines.push(`Workspaces: ${p.workspaces.join(', ')}`);
     if (p.defaultCast) lines.push(`Default cast: ${p.defaultCast}`);
     if (p.houseWords.length) lines.push(`House words: ${p.houseWords.join(', ')}`);
+    if (scenarios.length) lines.push(`Saved scenarios (${scenarios.length}): ${scenarios.map(s => s.name).join(', ')}`);
+    if (memories.length) lines.push(`Returning-user memory ledgers: ${memories.map(m => `${m.persona} (${m.sessions} visits)`).join(', ')}`);
     if (p.updatedAt) lines.push(`Last updated: ${p.updatedAt} (by ${p.updatedBy || 'unknown'})`);
     if (notes) {
       lines.push('');
@@ -258,7 +271,7 @@ export function loadContext({ product, url, workspace, cast, home = homeDir() } 
       lines.push('No runs recorded yet for this product.');
     } else {
       for (const r of runs) {
-        const meta = [r.date || r.createdAt?.slice(0, 10), r.createdBy && `via ${r.createdBy}`, r.label && `label:${r.label}`].filter(Boolean).join(', ');
+        const meta = [r.date || r.createdAt?.slice(0, 10), r.surface, r.createdBy && `via ${r.createdBy}`, r.label && `label:${r.label}`].filter(Boolean).join(', ');
         lines.push(`- ${r.id} (${meta})`);
         lines.push(`  path: ${r.path}`);
         if (r.headline) lines.push(`  headline: ${r.headline}`);
@@ -271,9 +284,8 @@ export function loadContext({ product, url, workspace, cast, home = homeDir() } 
   } else {
     lines.push('');
     lines.push(`## Known products (${products.length})`);
-    if (!products.length) {
-      lines.push('No products saved yet.');
-    } else {
+    if (!products.length) lines.push('No products saved yet.');
+    else {
       for (const item of products) {
         const p = item.profile;
         const last = item.latestRun;
@@ -286,6 +298,15 @@ export function loadContext({ product, url, workspace, cast, home = homeDir() } 
     lines.push('');
     lines.push(`## Active cast: ${activeCast.name} (${activeCast.path})`);
     lines.push(activeCast.content.trim());
+  }
+
+  if (calibration.sessions > 0) {
+    lines.push('');
+    lines.push(`## Stratified Calibration Scorecard (${calibration.real_users} real users across ${calibration.sessions} check(s))`);
+    lines.push(`Overall: precision=${calibration.overall.precision ?? 'n/a'}, recall=${calibration.overall.recall ?? 'n/a'}, F1=${calibration.overall.f1 ?? 'n/a'}`);
+    for (const [cat, c] of Object.entries(calibration.categories)) {
+      lines.push(`- ${cat}: precision=${c.precision ?? 'n/a'}, recall=${c.recall ?? 'n/a'} [${c.badge}]`);
+    }
   }
 
   if (trackRecord) {
@@ -304,19 +325,18 @@ export function loadContext({ product, url, workspace, cast, home = homeDir() } 
       lines.push(`- Local cast: ${workspaceFiles.cast.path}`);
       if (!activeCast) lines.push(workspaceFiles.cast.content.trim());
     }
-    if (workspaceFiles.trackRecord) {
-      lines.push(`- Local track record: ${workspaceFiles.trackRecord.path}`);
-    }
+    if (workspaceFiles.trackRecord) lines.push(`- Local track record: ${workspaceFiles.trackRecord.path}`);
   }
 
   return {
     text: lines.join('\n'),
     data: {
       contextRoot: ctxRoot,
-      matchedProduct: matched ? { ...matched.profile, notes: notes || '', runs } : null,
+      matchedProduct: matched ? { ...matched.profile, notes: notes || '', runs, scenarios, memories } : null,
       products: products.map(p => ({ ...p.profile, runCount: p.runCount, latestRun: p.latestRun })),
       casts: casts.map(c => c.name),
       activeCast,
+      calibration,
       trackRecord: trackRecord || '',
       trackRecordPath,
       signins,
@@ -336,22 +356,25 @@ export function saveContext({
   cast_name,
   cast_content,
   default_cast,
+  scenario_name,
+  scenario_spec,
   track_record_entry,
   track_record_content,
   source,
   home = homeDir(),
 } = {}) {
+  ensureMigrated({ home });
   const ctxRoot = contextDir(home);
   const by = clientTag(source);
   const now = new Date().toISOString();
   const saved = [];
 
-  const hasProductUpdate = !!(product || name || url || workspace || (Array.isArray(house_words) && house_words.length) || notes != null || append_notes || default_cast);
+  const hasProductUpdate = !!(product || name || url || workspace || (Array.isArray(house_words) && house_words.length) || notes != null || append_notes || default_cast || (scenario_name && scenario_spec));
   const hasCastUpdate = cast_content != null && String(cast_content).trim().length > 0;
   const hasTrackUpdate = (track_record_content != null && String(track_record_content).trim().length > 0) || (track_record_entry != null && String(track_record_entry).trim().length > 0);
 
   if (!hasProductUpdate && !hasCastUpdate && !hasTrackUpdate) {
-    throw bad('Nothing to save. Pass cast_content, product metadata/notes, or a track_record entry.');
+    throw bad('Nothing to save. Pass cast_content, product metadata/notes, scenario_spec, or a track_record entry.');
   }
 
   let productSlug = product ? safeSlug(product) : '';
@@ -393,6 +416,13 @@ export function saveContext({
     atomicWrite(profilePath, JSON.stringify(nextProfile, null, 2) + '\n');
     saved.push(`product "${productSlug}" -> ${profilePath}`);
 
+    if (scenario_name && scenario_spec) {
+      const sSlug = safeSlug(scenario_name, 'default');
+      const sPath = path.join(pDir, 'scenarios', `${sSlug}.json`);
+      atomicWrite(sPath, JSON.stringify(scenario_spec, null, 2) + '\n');
+      saved.push(`scenario "${sSlug}" -> ${sPath}`);
+    }
+
     const notesPath = path.join(pDir, 'notes.md');
     if (notes != null) {
       atomicWrite(notesPath, String(notes).trimEnd() + '\n');
@@ -414,7 +444,7 @@ export function saveContext({
     const prev = readText(trackPath);
     const base = prev ? prev.trimEnd() + '\n' : '# Track record\n\nShared real-user calibration across projects (Claude and Antigravity).\n\n';
     const line = String(track_record_entry).trim();
-    const tagged = /\b(claude|antigravity)\b/i.test(line) ? line : `${line} [${by}]`;
+    const tagged = /\b(claude|antigravity|codex)\b/i.test(line) ? line : `${line} [${by}]`;
     atomicWrite(trackPath, base + tagged + '\n');
     saved.push(`track record entry -> ${trackPath}`);
   }
@@ -427,7 +457,8 @@ export function saveContext({
   };
 }
 
-export function newRun({ product, url, workspace, label, source, home = homeDir() } = {}) {
+export function newRun({ product, url, workspace, label, surface = 'web', source, home = homeDir() } = {}) {
+  ensureMigrated({ home });
   const ctxRoot = contextDir(home);
   const by = clientTag(source);
   const now = new Date();
@@ -462,6 +493,7 @@ export function newRun({ product, url, workspace, label, source, home = homeDir(
   const meta = {
     id: runId,
     product: productSlug,
+    surface,
     url: normUrl?.raw || '',
     workspace: normWs || '',
     label: labelSlug || '',
@@ -470,7 +502,6 @@ export function newRun({ product, url, workspace, label, source, home = homeDir(
   };
   atomicWrite(path.join(runPath, 'run.json'), JSON.stringify(meta, null, 2) + '\n');
 
-  // Ensure product profile exists and links this URL/workspace.
   saveContext({
     product: productSlug,
     name: product && product !== productSlug ? product : undefined,
@@ -481,7 +512,7 @@ export function newRun({ product, url, workspace, label, source, home = homeDir(
   });
 
   return {
-    text: `Created shared run "${runId}" for product "${productSlug}" (via ${by}).\nRun folder: ${runPath}\nPass this exact path as "run" to open, dialogue, sort and report.`,
+    text: `Created shared run "${runId}" for product "${productSlug}" (${surface}, via ${by}).\nRun folder: ${runPath}\nPass this exact path as "run" to open, dialogue, sort, adjudicate, and report.`,
     run: runPath,
     runId,
     product: productSlug,

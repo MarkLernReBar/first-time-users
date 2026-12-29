@@ -1,25 +1,20 @@
-# First-Time Users (Antigravity Plugin)
+# User Stage (Antigravity Plugin)
 
-Native Antigravity plugin for [First-Time Users](https://github.com/MarkLernReBar/first-time-users).
+Native Antigravity plugin for **User Stage** (`user-stage`) — Interactive Synthetic User Testing across **Web, CLI/TUI, Mobile (iOS/Android), and Desktop (Linux/macOS/Windows)** for cold-start, logged-in, returning, and power-user scenarios.
 
-Simulated first-time users try your product through pictures only, with 60 fps motion capture, running think-aloud dialogue, blind dual-listener sorting, and strict quote/clip report verification.
+## Hardened Dual-MCP Architecture
+
+- **`user-stage_stage-visitor`** (`engine/mcp-visitor.mjs`): Visitor-only tools (`glance`, `click`, `type`, `gesture`, `sr_navigate`, `check_inbox`, `check_desk`, etc.) protected by per-visitor capability tokens.
+- **`user-stage_stage-director`** (`engine/mcp-director.mjs`): Director and listener tools (`open`, `resume_interrupted`, `film`, `probe`, `recall`, `dialogue`, `sort`, `adjudicate`, `report`, `diff_runs`, `export_repro`, `theater_url`, `context_*`, `calibration_*`) gated by `~/.user-stage/runtime/director.key` + `hooks.json` `PreToolUse` defense-in-depth.
 
 ## Shared Persistent Context (Claude + Antigravity)
 
-Both the Claude plugin and this Antigravity plugin share one persistent store on disk at `~/.first-time-users/` (override with `FIRST_TIME_USERS_HOME`):
-
-- `~/.first-time-users/context/casts/*.md` — reusable casts shared across projects (`default.md` or product-specific casts)
-- `~/.first-time-users/context/products/<slug>/profile.json` — URLs, workspace paths, default cast, and house words
-- `~/.first-time-users/context/products/<slug>/notes.md` — durable product learnings and verified fixes
-- `~/.first-time-users/context/products/<slug>/runs/<run-id>/` — persistent run journals, film, sorted dialogue, `findings.json`, and HTML reports
-- `~/.first-time-users/context/track-record.md` — cross-project calibration score against real users
-- `~/.first-time-users/signins/*.json` — saved manual sign-in sessions (mode `0600`)
-
-Every read hits disk fresh and every write is atomic, so switching projects or switching between Claude and Antigravity carries full history without restarts.
+All casts, product profiles, scenarios, returning-user memory ledgers, persistent runs, encrypted AES-256-GCM sign-ins, `calibration.json`, and `track-record.md` live at `~/.user-stage/` (override via `USER_STAGE_HOME`). Existing `~/.first-time-users/` data migrates automatically and non-destructively on first launch.
 
 ## Bundled Components
 
-- **MCP Server**: `first-time-users_stage` (`engine/server.mjs`)
+- **MCP Servers**: `stage-visitor` and `stage-director` backed by shared `StageDaemon`
+- **Hooks**: `hooks.json` (`PreToolUse` visitor isolation guard)
 - **Skills**: `visit`, `feel`, `people`, `compare`, `reality-check`
-- **Subagents**: `first-time-user`, `first-time-user-on-trust`, `listener`
+- **Subagents**: `synthetic-user`, `synthetic-user-on-trust`, `listener`
 - **Rules**: `rules/AGENTS.md`

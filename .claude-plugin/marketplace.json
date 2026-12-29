@@ -1,12 +1,12 @@
 {
-  "name": "first-time-users",
+  "name": "user-stage",
   "owner": { "name": "Mark Lerner" },
-  "description": "Simulated first-time users for your product. They know nothing, see only where they look, run out of patience, and tell you how it felt. Free.",
+  "description": "User Stage: Interactive synthetic user testing across Web, CLI/TUI, Mobile, and Desktop for cold-start, logged-in, returning, and power-user scenarios.",
   "plugins": [
     {
-      "name": "first-time-users",
+      "name": "user-stage",
       "source": "./plugin",
-      "description": "Simulated first-time users for your product. They know nothing, see only where they look, run out of patience, and tell you how it felt. Free."
+      "description": "User Stage: Interactive synthetic user testing across Web, CLI/TUI, Mobile, and Desktop with pixel-only vision, 60 fps feel capture, blind dual-listener coding, and real-user calibration."
     }
   ]
 }

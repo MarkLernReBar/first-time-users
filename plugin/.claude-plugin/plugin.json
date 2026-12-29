@@ -1,17 +1,22 @@
 {
-  "name": "first-time-users",
-  "version": "0.3.0",
-  "description": "Simulated first-time users who see your product the way a stranger does: pictures only, no instructions, their own errands and tastes. Shares persistent casts, runs, product notes and calibration history across projects, Claude and Antigravity.",
+  "name": "user-stage",
+  "displayName": "User Stage",
+  "version": "1.0.0",
+  "description": "Interactive synthetic user testing across Web, CLI/TUI, Mobile, and Desktop — covering cold-start, logged-in, returning, and power-user journeys with pixel-only foveated vision, 60 fps MP4 feel capture, blind dual-listener coding, and calibrated reality checks.",
   "author": {
     "name": "Mark Lerner"
   },
+  "homepage": "https://github.com/MarkLernReBar/first-time-users",
+  "repository": "https://github.com/MarkLernReBar/first-time-users",
   "keywords": [
-    "user testing",
+    "synthetic user testing",
+    "simulated usability testing",
     "ux",
     "personas",
     "usability",
     "motion",
-    "design review"
+    "accessibility",
+    "cli testing"
   ],
   "license": "MIT"
 }

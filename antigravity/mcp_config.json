@@ -1,10 +1,18 @@
 {
   "mcpServers": {
-    "stage": {
+    "stage-visitor": {
       "command": "node",
-      "args": ["${PLUGIN_ROOT}/engine/server.mjs"],
+      "args": ["${PLUGIN_ROOT}/engine/mcp-visitor.mjs"],
       "env": {
-        "FIRST_TIME_USERS_CLIENT": "antigravity"
+        "USER_STAGE_CLIENT": "antigravity"
+      }
+    },
+    "stage-director": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/engine/mcp-director.mjs"],
+      "env": {
+        "USER_STAGE_CLIENT": "antigravity",
+        "USER_STAGE_DIRECTOR_HANDSHAKE": "1"
       }
     }
   }
